@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Grade para desenhar na cartolina</title>
+<style>
+:root{--bg:#f2f4f6;--card:#ffffff;--tx:#14202b;--mut:#5a6772;--ac:#0b6b6b;--acx:#ffffff;--bd:#cfd6dc;--sw:#e9eef1;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10171c;--card:#18222a;--tx:#e6edf2;--mut:#9aa8b3;--ac:#4cc3c3;--acx:#06201f;--bd:#2c3a45;--sw:#202c35;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10171c;--card:#18222a;--tx:#e6edf2;--mut:#9aa8b3;--ac:#4cc3c3;--acx:#06201f;--bd:#2c3a45;--sw:#202c35;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.6rem;line-height:1.2;margin:0 0 4px}
+h2{font-size:1.05rem;margin:0 0 10px}
+p.lead{margin:0 0 18px;color:var(--mut);max-width:62ch}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:16px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px 16px}
+label{display:flex;flex-direction:column;gap:4px;font-size:.9rem;font-weight:600}
+label small{font-weight:400;color:var(--mut)}
+select,input[type=number],input[type=file]{font:inherit;padding:8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);width:100%}
+input[type=range]{width:100%;accent-color:var(--ac)}
+.hide{display:none!important}
+#wrap{overflow:auto;border:1px solid var(--bd);border-radius:8px;background:var(--sw);max-height:80vh}
+canvas{display:block;cursor:crosshair}
+#cv{width:100%}
+.info li,.steps li{margin-bottom:6px}
+.marks{font-variant-numeric:tabular-nums;color:var(--mut);font-size:.9rem;word-break:break-word}
+.pal{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.pal span{display:flex;align-items:center;gap:6px;font-size:.85rem;border:1px solid var(--bd);border-radius:6px;padding:4px 8px}
+.pal i{width:22px;height:22px;border-radius:4px;border:1px solid var(--bd);display:inline-block}
+#empty{padding:40px 16px;text-align:center;color:var(--mut)}
+#zc{max-width:100%;border:1px solid var(--bd);border-radius:6px;background:var(--sw)}
+</style>
+</head>
+<body>
+<main>
+<h1>Grade para desenhar na cartolina</h1>
+<p class="lead">Envie o desenho, escolha o tamanho da cartolina e copie quadrado por quadrado. A grade mostra onde cada parte do desenho fica na cartolina real, em centímetros.</p>
+
+<section class="card">
+<h2>1. Desenho e cartolina</h2>
+<div class="grid">
+<label>Foto ou imagem do desenho<input type="file" id="file" accept="image/*"></label>
+<label>Tamanho da cartolina<select id="sz"></select><small>As medidas variam um pouco por marca. Meça a sua e use “Personalizado”.</small></label>
+<label class="cust hide">Largura (cm)<input type="number" id="w" value="50" min="10" max="300" step="0.1"></label>
+<label class="cust hide">Altura (cm)<input type="number" id="h" value="66" min="10" max="300" step="0.1"></label>
+<label>Posição da cartolina<select id="ori"><option value="a">Automática (combina com o desenho)</option><option value="l">Deitada</option><option value="p">Em pé</option></select></label>
+<label>Margem da borda (cm)<input type="number" id="mg" value="3" min="0" max="30" step="0.5"></label>
+<label>Tamanho do desenho: <b id="pv">100%</b><input type="range" id="pct" min="30" max="100" value="100"><small>Do espaço disponível dentro das margens.</small></label>
+<label>Como o desenho ocupa a cartolina<select id="fit"><option value="contain">Caber inteiro (mantém as proporções)</option><option value="cover">Preencher tudo (mantém as proporções e corta as bordas)</option><option value="stretch">Esticar até as bordas (deforma o desenho)</option></select></label>
+<label>Posição<select id="al"><option value="c">Centro</option><option value="t">Topo</option><option value="b">Base</option><option value="l">Esquerda</option><option value="r">Direita</option></select><small>Em “Preencher tudo”, define qual parte é cortada.</small></label>
+</div>
+</section>
+
+<section class="card">
+<h2>2. Grade e aparência</h2>
+<div class="grid">
+<label>Tamanho do quadrado<select id="cell"><option value="2">2 cm (muito detalhado)</option><option value="2.5">2,5 cm</option><option value="5" selected>5 cm</option><option value="10">10 cm (poucos quadrados)</option></select></label>
+<label>Cor da grade<select id="gc"><option value="#e0203a">Vermelha</option><option value="#0a0a0a">Preta</option><option value="#ffffff">Branca</option><option value="#1565ff">Azul</option><option value="#ffd400">Amarela</option></select></label>
+<label>Modo de imagem<select id="mode"><option value="orig">Colorido (original)</option><option value="edge">Só contornos (preto e branco)</option><option value="post">Cores simplificadas</option></select></label>
+<label id="thL" class="hide">Sensibilidade dos contornos: <b id="tv">30</b><input type="range" id="thr" min="5" max="120" value="30"></label>
+<label id="kL" class="hide">Quantidade de cores: <b id="kv">6</b><input type="range" id="k" min="3" max="12" value="6"></label>
+<label>Ampliar a imagem: <b id="zv">100%</b><input type="range" id="zoom" min="100" max="300" step="10" value="100"></label>
+</div>
+</section>
+
+<section class="card">
+<h2>3. Desenho com grade</h2>
+<div id="wrap"><div id="empty">Envie uma imagem para ver a grade.</div><canvas id="cv" class="hide"></canvas></div>
+<div id="pal" class="pal"></div>
+</section>
+
+<section class="card hide" id="res">
+<h2>Medidas na cartolina</h2>
+<ul class="info" id="info"></ul>
+<h2 style="margin-top:14px">Passo a passo</h2>
+<ol class="steps" id="steps"></ol>
+</section>
+
+<section class="card hide" id="zs">
+<h2>Zoom no quadrado: <span id="zt">toque em um quadrado acima</span></h2>
+<canvas id="zc" width="10" height="10"></canvas>
+</section>
+<section class="card hide" id="ps">
+<h2>Imprimir em tamanho real para decalcar</h2>
+<p class="lead" style="margin-bottom:12px">Como a cartolina é grande, o desenho é dividido em folhas de impressora. Cole as folhas, coloque a cartolina por cima e passe o lápis pelas linhas. O PDF usa o modo de imagem escolhido acima. Para decalcar, “Só contornos” costuma funcionar melhor.</p>
+<div class="grid">
+<label>Folha da impressora<select id="paper"><option value="a4">A4 (21 × 29,7 cm)</option><option value="a3">A3 (29,7 × 42 cm)</option></select></label>
+<label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="pg" style="width:auto"> Incluir a grade na impressão</label>
+</div>
+<p id="pinfo" style="font-weight:600"></p>
+<button id="pbtn" style="font:inherit;font-weight:600;padding:10px 16px;border:0;border-radius:8px;background:var(--ac);color:var(--acx);cursor:pointer">Gerar PDF para imprimir</button>
+<span id="pmsg" style="margin-left:10px;color:var(--mut)"></span>
+<ol class="steps" id="psteps" style="margin-top:14px"></ol>
+</section>
+<section class="card hide" id="sheets"></section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+const SIZES=[["Cartolina comum, 50 × 66 cm (a mais vendida)",50,66],["Color Set, 48 × 66 cm",48,66],["Cartão grande, 66 × 96 cm",66,96],["Papel cartão, 70 × 100 cm",70,100],["A3, 29,7 × 42 cm",29.7,42],["A2, 42 × 59,4 cm",42,59.4],["A1, 59,4 × 84,1 cm",59.4,84.1],["A0, 84,1 × 118,9 cm",84.1,118.9],["Personalizado",0,0]];
+const $=id=>document.getElementById(id);
+const fm=n=>(Math.round(n*10)/10).toString().replace('.',',');
+const col=n=>{let s='';n++;while(n>0){const r=(n-1)%26;s=String.fromCharCode(65+r)+s;n=Math.floor((n-1)/26)}return s};
+let base=null,proc=null,key='',pal=[],G=null,raf=0;
+$('sz').innerHTML=SIZES.map((s,i)=>`<option value="${i}">${s[0]}</option>`).join('');
+
+$('file').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const fr=new FileReader();
+  fr.onload=()=>{const im=new Image();im.onload=()=>{
+    const r=Math.min(1,1200/Math.max(im.width,im.height));
+    base=document.createElement('canvas');base.width=Math.round(im.width*r);base.height=Math.round(im.height*r);
+    const c=base.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,base.width,base.height);c.drawImage(im,0,0,base.width,base.height);
+    key='';sched();};im.src=fr.result;};
+  fr.readAsDataURL(f);
+};
+document.querySelectorAll('select,input[type=number],input[type=range]').forEach(el=>el.addEventListener('input',sched));
+function sched(){cancelAnimationFrame(raf);raf=requestAnimationFrame(render)}
+
+function process(){
+  const m=$('mode').value,k=m==='post'?+$('k').value:0,t=m==='edge'?+$('thr').value:0;
+  const kk=m+k+t;if(kk===key&&proc)return;key=kk;pal=[];
+  const w=base.width,h=base.height;proc=document.createElement('canvas');proc.width=w;proc.height=h;
+  const c=proc.getContext('2d');
+  if(m==='orig'){c.drawImage(base,0,0);return}
+  const d=base.getContext('2d').getImageData(0,0,w,h).data,out=c.createImageData(w,h),o=out.data;
+  if(m==='edge'){
+    const g=new Float32Array(w*h);
+    for(let i=0;i<w*h;i++)g[i]=.299*d[4*i]+.587*d[4*i+1]+.114*d[4*i+2];
+    for(let i=0;i<o.length;i++)o[i]=255;
+    for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+      const i=y*w+x;
+      const gx=-g[i-w-1]-2*g[i-1]-g[i+w-1]+g[i-w+1]+2*g[i+1]+g[i+w+1];
+      const gy=-g[i-w-1]-2*g[i-w]-g[i-w+1]+g[i+w-1]+2*g[i+w]+g[i+w+1];
+      if(Math.hypot(gx,gy)/4>t){const j=4*i;o[j]=o[j+1]=o[j+2]=0}
+    }
+    c.putImageData(out,0,0);return;
+  }
+  const st=Math.max(1,Math.floor(Math.sqrt(w*h/6000))),pts=[];
+  for(let y=0;y<h;y+=st)for(let x=0;x<w;x+=st){const i=4*(y*w+x);pts.push([d[i],d[i+1],d[i+2]])}
+  const lum=p=>.299*p[0]+.587*p[1]+.114*p[2];
+  pts.sort((a,b)=>lum(a)-lum(b));
+  let cen=[];for(let i=0;i<k;i++)cen.push(pts[Math.floor((i+.5)/k*pts.length)].slice());
+  const near=(r,g,b)=>{let bi=0,bd=1e9;for(let j=0;j<k;j++){const q=cen[j],e=(r-q[0])**2+(g-q[1])**2+(b-q[2])**2;if(e<bd){bd=e;bi=j}}return bi};
+  for(let it=0;it<8;it++){
+    const s=cen.map(()=>[0,0,0,0]);
+    for(const p of pts){const j=near(p[0],p[1],p[2]);s[j][0]+=p[0];s[j][1]+=p[1];s[j][2]+=p[2];s[j][3]++}
+    cen=cen.map((q,j)=>s[j][3]?[s[j][0]/s[j][3],s[j][1]/s[j][3],s[j][2]/s[j][3]]:q);
+  }
+  const cnt=new Array(k).fill(0);
+  for(let i=0;i<w*h;i++){const j=near(d[4*i],d[4*i+1],d[4*i+2]);cnt[j]++;o[4*i]=cen[j][0];o[4*i+1]=cen[j][1];o[4*i+2]=cen[j][2];o[4*i+3]=255}
+  c.putImageData(out,0,0);
+  pal=cen.map((q,j)=>({hex:'#'+q.map(v=>Math.round(v).toString(16).padStart(2,'0')).join(''),pc:cnt[j]/(w*h)*100})).sort((a,b)=>b.pc-a.pc);
+}
+
+function render(){
+  $('pv').textContent=$('pct').value+'%';$('tv').textContent=$('thr').value;$('kv').textContent=$('k').value;$('zv').textContent=$('zoom').value+'%';
+  const si=+$('sz').value,cu=SIZES[si][1]===0;
+  document.querySelectorAll('.cust').forEach(e=>e.classList.toggle('hide',!cu));
+  $('thL').classList.toggle('hide',$('mode').value!=='edge');$('kL').classList.toggle('hide',$('mode').value!=='post');
+  if(!base)return;
+  process();
+  let W=cu?+$('w').value:SIZES[si][1],H=cu?+$('h').value:SIZES[si][2];
+  const o=$('ori').value,asp=base.width>=base.height?'l':'p';
+  const want=o==='a'?asp:o;
+  if((want==='l'&&H>W)||(want==='p'&&W>H))[W,H]=[H,W];
+  const mg=+$('mg').value,pc=+$('pct').value/100,cell=+$('cell').value;
+  const aw=(W-2*mg)*pc,ah=(H-2*mg)*pc;
+  if(!(aw>0&&ah>0)){$('res').classList.add('hide');return}
+  const fit=$('fit').value,al=$('al').value;
+  let dw,dh,sx=0,sy=0,sw=base.width,sh=base.height;
+  if(fit==='contain'){const s=Math.min(aw/base.width,ah/base.height);dw=base.width*s;dh=base.height*s}
+  else{dw=aw;dh=ah;if(fit==='cover'){const s=Math.max(aw/base.width,ah/base.height);sw=aw/s;sh=ah/s;
+    sx=al==='l'?0:al==='r'?base.width-sw:(base.width-sw)/2;sy=al==='t'?0:al==='b'?base.height-sh:(base.height-sh)/2}}
+  const x0=al==='l'?mg:al==='r'?W-mg-dw:(W-dw)/2,y0=al==='t'?mg:al==='b'?H-mg-dh:(H-dh)/2;
+  const ppc=Math.max(4,Math.min(1600/dw,1600/dh)),L=36,cv=$('cv');
+  cv.width=Math.round(dw*ppc)+L+2;cv.height=Math.round(dh*ppc)+L+2;
+  const c=cv.getContext('2d');
+  c.fillStyle=getComputedStyle(document.body).backgroundColor;c.fillRect(0,0,cv.width,cv.height);
+  c.drawImage(proc,sx,sy,sw,sh,L,L,dw*ppc,dh*ppc);
+  const cols=Math.ceil(dw/cell-1e-9),rows=Math.ceil(dh/cell-1e-9),cp=cell*ppc;
+  c.strokeStyle=$('gc').value;c.lineWidth=1.3;c.beginPath();
+  for(let i=0;i<=cols;i++){const x=L+Math.min(i*cell,dw)*ppc;c.moveTo(x,L);c.lineTo(x,L+dh*ppc)}
+  for(let j=0;j<=rows;j++){const y=L+Math.min(j*cell,dh)*ppc;c.moveTo(L,y);c.lineTo(L+dw*ppc,y)}
+  c.stroke();
+  const fs=Math.max(9,Math.min(15,cp*.45));
+  c.font=`600 ${fs}px system-ui,Arial`;c.textAlign='center';c.textBaseline='middle';
+  c.fillStyle=getComputedStyle(document.body).color;
+  for(let i=0;i<cols;i++)c.fillText(col(i),L+(i+.5)*cp,L/2);
+  for(let j=0;j<rows;j++)c.fillText(j+1,L/2,L+(j+.5)*cp);
+  $('empty').classList.add('hide');cv.classList.remove('hide');cv.style.width=$('zoom').value+'%';
+  G={L,ppc,cell,dw,dh,sx,sy,sw,sh,cols,rows,x0,y0};
+  $('pal').innerHTML=pal.map((p,i)=>`<span><i style="background:${p.hex}"></i>${i+1}: ${p.hex} (${fm(p.pc)}%)</span>`).join('');
+  const xs=[],ys=[];
+  for(let i=0;i<=cols;i++)xs.push(fm(x0+Math.min(i*cell,dw)));
+  for(let j=0;j<=rows;j++)ys.push(fm(y0+Math.min(j*cell,dh)));
+  const rest=(dw%cell>0.05||dh%cell>0.05);
+  $('info').innerHTML=`<li>Cartolina: <b>${fm(W)} × ${fm(H)} cm</b> (${W>H?'deitada':'em pé'}).</li>
+  <li>O desenho ocupa <b>${fm(dw)} × ${fm(dh)} cm</b>${fit==='stretch'?', esticado até as bordas (as proporções da imagem mudam)':fit==='cover'?', preenchendo tudo (parte das bordas da imagem foi cortada)':', mantendo as proporções da imagem'}.</li>
+  <li>Ele começa a <b>${fm(x0)} cm</b> da borda esquerda e a <b>${fm(y0)} cm</b> da borda de cima.</li>
+  <li>Grade: <b>${cols} colunas × ${rows} linhas</b> de ${fm(cell)} cm${rest?' (os quadrados da última coluna e/ou linha são menores, porque o desenho não divide exatamente)':''}.</li>`;
+  $('steps').innerHTML=`<li>Com régua e lápis, marque um retângulo de ${fm(dw)} × ${fm(dh)} cm, a ${fm(x0)} cm da esquerda e a ${fm(y0)} cm do topo.</li>
+  <li>Marque pontos na borda de cima e de baixo, medindo a partir da <b>borda esquerda da cartolina</b>:<div class="marks">${xs.join(' · ')} cm</div></li>
+  <li>Marque pontos nas bordas esquerda e direita, medindo a partir da <b>borda de cima da cartolina</b>:<div class="marks">${ys.join(' · ')} cm</div></li>
+  <li>Ligue os pontos com linhas bem fracas, que dê para apagar depois.</li>
+  <li>Copie um quadrado de cada vez, usando as letras (colunas) e os números (linhas) como endereço. Toque em um quadrado para ver ele ampliado.</li>
+  <li>Quando terminar o desenho, apague a grade e pinte.</li>`;
+  $('res').classList.remove('hide');$('zs').classList.remove('hide');$('ps').classList.remove('hide');plan();
+}
+
+$('cv').addEventListener('click',e=>{
+  if(!G)return;
+  const cv=$('cv'),r=cv.getBoundingClientRect(),f=cv.width/r.width;
+  const x=((e.clientX-r.left)*f-G.L)/G.ppc,y=((e.clientY-r.top)*f-G.L)/G.ppc;
+  const ci=Math.floor(x/G.cell),ri=Math.floor(y/G.cell);
+  if(x<0||y<0||ci>=G.cols||ri>=G.rows)return;
+  const cw=Math.min(G.cell,G.dw-ci*G.cell),ch=Math.min(G.cell,G.dh-ri*G.cell);
+  const z=$('zc'),zw=420;z.width=zw;z.height=Math.round(zw*ch/cw);
+  z.getContext('2d').drawImage(proc,G.sx+ci*G.cell*G.sw/G.dw,G.sy+ri*G.cell*G.sh/G.dh,cw*G.sw/G.dw,ch*G.sh/G.dh,0,0,z.width,z.height);
+  $('zt').textContent=`${col(ci)}${ri+1} (${fm(cw)} × ${fm(ch)} cm)`;
+});
+function layout(){
+  if(!G)return null;
+  const P=$('paper').value==='a3'?[29.7,42]:[21,29.7],m=0.8,ov=1;let best=null;
+  for(const [pw,ph] of [[P[0],P[1]],[P[1],P[0]]]){
+    const aw=pw-2*m,ah=ph-2*m;
+    const cx=Math.max(1,Math.ceil((G.dw-ov)/(aw-ov)-1e-9)),cy=Math.max(1,Math.ceil((G.dh-ov)/(ah-ov)-1e-9));
+    if(!best||cx*cy<best.cx*best.cy)best={pw,ph,aw,ah,cx,cy,m,ov};
+  }
+  return best;
+}
+function plan(){
+  const L=layout();if(!L)return;
+  $('pinfo').textContent=`O desenho (${fm(G.dw)} × ${fm(G.dh)} cm) sai em ${L.cx*L.cy} folhas (${L.cx} colunas × ${L.cy} linhas), em tamanho real.`;
+  $('psteps').innerHTML=`<li>Imprima o PDF em <b>tamanho real</b> (100%, sem a opção “ajustar à página”). Confira com a régua: a barra de cada folha deve medir 5 cm.</li>
+  <li>Cada folha tem um nome (coluna-linha). Cole as folhas pelas bordas de 1 cm que se repetem, alinhando o desenho.</li>
+  <li>Posicione a cartolina por cima de modo que o desenho fique a <b>${fm(G.x0)} cm</b> da borda esquerda e a <b>${fm(G.y0)} cm</b> da borda de cima dela.</li>
+  <li>A cartolina é grossa, então ponha luz atrás: uma janela de dia ou um tablet/celular com tela branca e brilho no máximo por baixo. Passe o lápis fraco pelas linhas.</li>`;
+}
+async function makePdf(){
+  const msg=$('pmsg'),btn=$('pbtn');
+  if(!G||!proc)return;
+  let dl=null;try{dl=window.claude?await claude.use('downloads'):null}catch(e){}
+  const usePdf=!!dl&&!!window.jspdf;
+  btn.disabled=true;
+  try{
+    const L=layout(),pp=150/2.54,imgs=[],jsPDF=usePdf?window.jspdf.jsPDF:null;
+    const pdf=!usePdf?null:new jsPDF({unit:'cm',format:[Math.min(L.pw,L.ph),Math.max(L.pw,L.ph)],orientation:L.pw>L.ph?'l':'p',compress:true});
+    const cv=document.createElement('canvas');cv.width=Math.round(L.aw*pp);cv.height=Math.round(L.ah*pp);
+    const c=cv.getContext('2d');c.imageSmoothingQuality='high';
+    const total=L.cx*L.cy;let n=0;
+    for(let j=0;j<L.cy;j++)for(let i=0;i<L.cx;i++){
+      msg.textContent=`Montando folha ${n+1} de ${total}…`;await new Promise(r=>setTimeout(r,0));
+      const ox=i*(L.aw-L.ov),oy=j*(L.ah-L.ov);
+      c.fillStyle='#fff';c.fillRect(0,0,cv.width,cv.height);
+      c.drawImage(proc,G.sx,G.sy,G.sw,G.sh,-ox*pp,-oy*pp,G.dw*pp,G.dh*pp);
+      if($('pg').checked){
+        c.strokeStyle=$('gc').value;c.lineWidth=2;c.beginPath();
+        for(let q=0;q*G.cell<=G.dw+1e-9;q++){const px=(q*G.cell-ox)*pp;c.moveTo(px,0);c.lineTo(px,cv.height)}
+        for(let q=0;q*G.cell<=G.dh+1e-9;q++){const py=(q*G.cell-oy)*pp;c.moveTo(0,py);c.lineTo(cv.width,py)}
+        c.stroke();
+      }
+      c.strokeStyle='#888';c.lineWidth=2;c.strokeRect(-ox*pp,-oy*pp,G.dw*pp,G.dh*pp);
+      c.fillStyle='#fff';c.fillRect(0,0,6.4*pp,1.6*pp);
+      c.fillStyle='#000';c.font=`${0.42*pp}px Arial`;c.textBaseline='top';c.textAlign='left';
+      c.fillText(`Folha ${i+1}-${j+1} de ${L.cx}×${L.cy}`,0.2*pp,0.1*pp);
+      c.fillRect(0.2*pp,1.0*pp,5*pp,3);c.fillRect(0.2*pp,0.85*pp,3,0.3*pp);c.fillRect(5.2*pp-3,0.85*pp,3,0.3*pp);
+      c.fillText('5 cm',5.5*pp,0.8*pp);
+      const url=cv.toDataURL('image/jpeg',0.85);
+      if(usePdf){if(n>0)pdf.addPage();pdf.addImage(url,'JPEG',L.m,L.m,L.aw,L.ah)}else imgs.push(url);
+      n++;
+    }
+    if(usePdf){await dl.save({filename:'desenho-tamanho-real.pdf',data:pdf.output('blob')});msg.textContent='PDF salvo.';}
+    else showSheets(L,imgs);
+  }catch(e){
+    msg.textContent=e&&e.code==='declined'?'Download cancelado.':'Não foi possível gerar o PDF.';
+  }finally{btn.disabled=false}
+}
+function showSheets(L,imgs){
+  let s=document.getElementById('pst');if(!s){s=document.createElement('style');s.id='pst';document.head.appendChild(s)}
+  s.textContent=`#sheets img{width:100%;max-width:300px;border:1px solid var(--bd);margin:0 8px 8px 0;vertical-align:top}@media print{@page{size:${L.pw}cm ${L.ph}cm;margin:${L.m}cm}body{background:#fff}main>*:not(#sheets){display:none!important}#sheets{display:block!important;margin:0;padding:0;border:0;background:none}#sheets>:not(img){display:none!important}#sheets img{display:block!important;width:${L.aw-0.02}cm!important;max-width:none!important;height:${L.ah-0.05}cm!important;margin:0!important;border:0!important;break-after:page}#sheets img:last-child{break-after:auto}}`;
+  $('sheets').innerHTML='<h2>Folhas para imprimir ('+imgs.length+')</h2><p class="lead">Salvar o PDF não está disponível aqui, então as folhas foram montadas nesta página. Use o menu do navegador, Imprimir (Ctrl+P): só estas folhas serão impressas. Deixe a escala em 100% e as margens padrão.</p>'+imgs.map(u=>`<img src="${u}" alt="Folha">`).join('');
+  $('sheets').classList.remove('hide');
+  $('pmsg').textContent='Folhas montadas abaixo. Use Imprimir (Ctrl+P).';
+}
+$('pbtn').onclick=makePdf;
+render();
+</script>
+</body>
+</html>

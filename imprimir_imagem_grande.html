@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Imprimir imagem grande em várias folhas</title>
+<style>
+body{font-family:"Segoe UI",Arial,sans-serif;margin:0;background:#f3f4f6;color:#1f2937}
+header{background:#d62828;color:#fff;padding:12px 20px}h1{margin:0;font-size:20px}
+main{display:flex;gap:16px;padding:16px;flex-wrap:wrap;align-items:flex-start}
+.painel{background:#fff;border-radius:8px;padding:16px;width:350px;box-shadow:0 1px 4px #0002}
+label{display:block;margin:12px 0 3px;font-weight:600;font-size:14px}small{color:#6b7280}
+input[type=number],select{width:100%;padding:7px;font-size:15px;box-sizing:border-box}
+input[type=range]{width:100%}input:disabled{background:#e5e7eb}
+.l2{display:flex;gap:8px}.l2>div{flex:1}.oculto{display:none}
+button{background:#d62828;color:#fff;border:0;border-radius:6px;padding:12px;font-size:16px;font-weight:700;width:100%;margin-top:14px;cursor:pointer}
+button:disabled{background:#aaa;cursor:default}
+button.sec{background:#1f2937}
+#lista{margin-top:10px;font-size:14px;line-height:1.7}#lista a{display:inline-block;margin-right:10px;color:#d62828}
+#info{margin-top:12px;padding:10px;background:#fef3c7;border-radius:6px;font-size:14px;line-height:1.45}
+#prev{max-width:100%;background:#fff;border-radius:8px;box-shadow:0 1px 4px #0002}
+#folhas{display:none}
+@media print{body{background:#fff}header,main{display:none}#folhas{display:block}
+.folha{overflow:hidden;break-after:page;page-break-after:always}.folha:last-child{break-after:auto;page-break-after:auto}.folha img{display:block}}
+</style></head><body>
+<header><h1>Imprimir imagem grande em várias folhas</h1></header>
+<main>
+<div class="painel">
+ <label>1. Escolha a imagem</label><input type="file" id="arq" accept="image/*">
+ <label>2. Tamanho final</label>
+ <select id="modo"><option value="f">Por número de folhas (preenche tudo)</option><option value="c">Por centímetros</option></select>
+ <div id="bF" class="l2"><div><small>Colunas</small><input type="number" id="nc" value="2" min="1" step="1"></div>
+ <div><small>Linhas</small><input type="number" id="nr" value="2" min="1" step="1"></div></div>
+ <div id="bC" class="l2 oculto"><div><small>Largura (cm)</small><input type="number" id="W" value="60" min="1" step="0.5"></div>
+ <div><small>Altura (cm)</small><input type="number" id="H" value="40" min="1" step="0.5"></div></div>
+ <label>3. Ajuste da imagem</label>
+ <select id="fit"><option value="o">Manter formato original (pode sobrar espaço em branco)</option><option value="c">Cortar o excesso (preenche tudo)</option><option value="s">Esticar até cobrir tudo (deforma)</option></select>
+ <div id="bCut" class="oculto">
+  <small>Zoom</small><input type="range" id="zm" min="1" max="3" step="0.05" value="1">
+  <small>Posição horizontal</small><input type="range" id="px" min="0" max="100" value="50">
+  <small>Posição vertical</small><input type="range" id="py" min="0" max="100" value="50"></div>
+ <label>4. Folha</label>
+ <div class="l2"><select id="papel"><option value="21,29.7">A4</option><option value="29.7,42">A3</option></select>
+ <select id="ori"><option value="auto">Automático</option><option value="p">Retrato</option><option value="l">Paisagem</option></select></div>
+ <div class="l2"><div><label>Sobreposição (cm)</label><input type="number" id="ov" value="1" min="0" step="0.5"></div>
+ <div><label>Margem da impressora (cm)</label><input type="number" id="mg" value="0.5" min="0" step="0.1"></div></div>
+ <label><input type="checkbox" id="sb"> Sem borda nas emendas (só se a impressora estiver em "sem borda")</label>
+ <label><input type="checkbox" id="guias" checked> Marcas de corte e pontilhado de colagem</label>
+ <label><input type="checkbox" id="num" checked> Escrever o número em cada folha</label>
+ <small>Folhas sem número (ex.: 1, 4, 7) — deixe vazio para numerar todas</small><input type="text" id="nn" placeholder="ex.: 1, 4" style="width:100%;padding:7px;font-size:15px;box-sizing:border-box">
+ <button id="imp" disabled>Imprimir / Salvar em PDF</button>
+ <label>Resolução do PNG</label>
+ <select id="res"><option value="o">Original da imagem (sem perder nem inventar pixels)</option><option value="300">300 dpi</option><option value="600">600 dpi</option></select>
+ <button id="png" class="sec" disabled>Salvar PNG em alta resolução (ZIP)</button>
+ <div id="lista"></div>
+ <div id="info">Escolha uma imagem para começar.</div>
+</div>
+<canvas id="prev" width="760" height="560"></canvas>
+</main>
+<div id="folhas"></div>
+<script>
+const $=id=>document.getElementById(id);let img=null,plan=null;
+$('arq').onchange=e=>{const f=e.target.files[0];if(!f)return;const i=new Image();
+ i.onload=()=>{img=i;$('imp').disabled=false;$('png').disabled=false;calc()};i.src=URL.createObjectURL(f)};
+['modo','nc','nr','W','H','fit','zm','px','py','papel','ori','ov','mg','sb'].forEach(k=>$(k).oninput=calc);
+function plano(a,b){const mg=+$('mg').value,ov=+$('ov').value,e=$('sb').checked?mg:0,pw=a-2*mg,ph=b-2*mg;
+ if(pw<=ov+e||ph<=ov+e)return null;const sx=pw-ov,sy=ph-ov;let W,H,cols,rows;
+ if($('modo').value==='f'){cols=Math.max(1,Math.round(+$('nc').value)||1);rows=Math.max(1,Math.round(+$('nr').value)||1);W=pw+(cols-1)*sx;H=ph+(rows-1)*sy}
+ else{W=+$('W').value;H=+$('H').value;if(!(W>0&&H>0))return null;
+  cols=Math.max(1,Math.ceil((W-pw)/sx-1e-9)+1);rows=Math.max(1,Math.ceil((H-ph)/sy-1e-9)+1)}
+ return{pw0:a,ph0:b,pw,ph,mg,ov,e,W,H,sx,sy,cols,rows,n:cols*rows}}
+function geo(p){const iw=img.width,ih=img.height,f=$('fit').value,W=p.W,H=p.H;
+ if(f==='s')return{dx:0,dy:0,dw:W,dh:H,u:0,v:0,sw:iw,sh:ih};
+ if(f==='c'){const z=+$('zm').value,sw=Math.min(iw,ih*W/H)/z,sh=sw*H/W;
+  return{dx:0,dy:0,dw:W,dh:H,u:(iw-sw)*$('px').value/100,v:(ih-sh)*$('py').value/100,sw,sh}}
+ let dw=W,dh=W*ih/iw;if(dh>H){dh=H;dw=H*iw/ih}
+ return{dx:(W-dw)/2,dy:(H-dh)/2,dw,dh,u:0,v:0,sw:iw,sh:ih}}
+function drawBox(x,g,bx,by,bw,bh,ox,oy,k){
+ const ix=Math.max(bx,g.dx),iy=Math.max(by,g.dy),jx=Math.min(bx+bw,g.dx+g.dw),jy=Math.min(by+bh,g.dy+g.dh);
+ if(jx<=ix||jy<=iy)return;const rx=g.sw/g.dw,ry=g.sh/g.dh;
+ x.drawImage(img,g.u+(ix-g.dx)*rx,g.v+(iy-g.dy)*ry,(jx-ix)*rx,(jy-iy)*ry,ox+(ix-bx)*k,oy+(iy-by)*k,(jx-ix)*k,(jy-iy)*k)}
+let x;
+function calc(){
+ const modo=$('modo').value,fit=$('fit').value;
+ $('bF').classList.toggle('oculto',modo!=='f');$('bC').classList.toggle('oculto',modo!=='c');
+ $('bCut').classList.toggle('oculto',fit!=='c');
+ $('H').disabled=(modo==='c'&&fit==='o');
+ if(!img)return;
+ if(modo==='c'&&fit==='o')$('H').value=(+$('W').value*img.height/img.width).toFixed(1);
+ const[a,b]=$('papel').value.split(',').map(Number),o=$('ori').value,P=plano(a,b),L=plano(b,a);
+ if(o==='p')plan=P;else if(o==='l')plan=L;
+ else if(P&&L){if(modo==='f'){const t=Math.log(img.width/img.height);
+   plan=Math.abs(Math.log(L.W/L.H)-t)<Math.abs(Math.log(P.W/P.H)-t)?L:P}else plan=L.n<P.n?L:P}
+ else plan=P||L;
+ const p=plan,t=$('info');
+ if(!p){t.textContent='Confira os valores: sobreposição e margens precisam ser menores que a folha.';draw();return}
+ const g=geo(p),dpi=g.sw/(g.dw/2.54);
+ t.innerHTML='Tamanho final: <b>'+p.W.toFixed(1)+' × '+p.H.toFixed(1)+' cm</b><br>'+p.cols+' colunas × '+p.rows+' linhas = <b>'+p.n+' folhas</b> ('+(p.pw0<p.ph0?'retrato':'paisagem')+')<br>Qualidade: '+Math.round(dpi)+' dpi'
+ +(dpi<100?'<br>⚠ A imagem é pequena para esse tamanho e pode ficar borrada.':'')
+ +'<br><br><b>Colagem:</b> o pontilhado fica só na folha de baixo/direita. Cole a folha de cima/esquerda sobre ele, encostando a borda no pontilhado'+(p.e?'.':' (corte antes a margem branca nas marcas de corte).')
+ +'<br><br><b>Na janela de impressão:</b> escala 100% (nunca "ajustar à página") e margens "nenhuma".';
+ draw()}
+function draw(){const c=$('prev');x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);if(!img||!plan)return;
+ const p=plan,s=Math.min((c.width-20)/p.W,(c.height-20)/p.H),g=geo(p);
+ x.fillStyle='#fff';x.fillRect(10,10,p.W*s,p.H*s);drawBox(x,g,0,0,p.W,p.H,10,10,s);
+ x.strokeStyle='#d62828';x.lineWidth=2;x.font='bold 16px Arial';let n=0;
+ for(let r=0;r<p.rows;r++)for(let q=0;q<p.cols;q++){n++;const X=10+q*p.sx*s,Y=10+r*p.sy*s,
+  w=Math.min(p.pw,p.W-q*p.sx)*s,h=Math.min(p.ph,p.H-r*p.sy)*s;x.strokeRect(X,Y,w,h);
+  x.fillStyle='rgba(255,255,255,.85)';x.fillRect(X+3,Y+3,28,22);x.fillStyle='#d62828';x.fillText(n,X+7,Y+20)}}
+const CT=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc(u,c=0xFFFFFFFF){for(let i=0;i<u.length;i++)c=CT[(c^u[i])&255]^(c>>>8);return c}
+const crc32=u=>(crc(u)^0xFFFFFFFF)>>>0;
+function folhaCanvas(p,g,r,c,n,k){
+ const f=k/(200/2.54),cv=document.createElement('canvas');cv.width=Math.round(p.pw0*k);cv.height=Math.round(p.ph0*k);
+ x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.imageSmoothingQuality='high';
+ const x0=c*p.sx,y0=r*p.sy,eR=c<p.cols-1?p.e:0,eB=r<p.rows-1?p.e:0,
+  w=Math.min(p.pw+eR,p.W-x0),h=Math.min(p.ph+eB,p.H-y0),L=p.mg*k,T=p.mg*k;
+ drawBox(x,g,x0,y0,w,h,L,T,k);
+ if($('guias').checked){x.strokeStyle='#000';x.fillStyle='#000';x.lineWidth=2*f;
+  const R=L+w*k,B=T+h*k,m=0.3*k;
+  [[L,T,-1,-1],[R,T,1,-1],[L,B,-1,1],[R,B,1,1]].forEach(([cx,cy,dx,dy])=>{
+   if((dx>0&&eR)||(dy>0&&eB))return;x.beginPath();
+   x.moveTo(cx+dx*0.05*k,cy);x.lineTo(cx+dx*m,cy);x.moveTo(cx,cy+dy*0.05*k);x.lineTo(cx,cy+dy*m);x.stroke()});
+  // pontilhado só nas folhas de baixo/direita (a folha de cima/esquerda cobre o pontilhado)
+  [['#fff',4*f,[]],['#000',2*f,[12*f,10*f]]].forEach(([cor,lw,d])=>{x.strokeStyle=cor;x.lineWidth=lw;x.setLineDash(d);x.beginPath();
+   if(c>0){const X=L+(p.ov+p.e)*k;x.moveTo(X,T);x.lineTo(X,B)}
+   if(r>0){const Y=T+(p.ov+p.e)*k;x.moveTo(L,Y);x.lineTo(R,Y)}x.stroke()});x.setLineDash([]);
+  const sem=new Set(($('nn').value.match(/\d+/g)||[]).map(Number));
+  if($('num').checked&&!sem.has(n)){const tx='Folha '+n+' de '+p.n+'  (linha '+(r+1)+', coluna '+(c+1)+')',fs=Math.round(0.3*k);x.font='bold '+fs+'px Arial';
+  const by=Math.max(T-4*f,fs+4*f);x.fillStyle='#fff';x.fillRect(L+m,by-fs,x.measureText(tx).width+10*f,fs+8*f);x.fillStyle='#000';x.fillText(tx,L+m+5*f,by)}}
+ return cv}
+$('imp').onclick=async()=>{if(!img||!plan)return;const p=plan,k=200/2.54,g=geo(p),box=$('folhas'),ims=[];box.innerHTML='';
+ let st=$('pgstyle');if(!st){st=document.createElement('style');st.id='pgstyle';document.head.appendChild(st)}
+ st.textContent='@page{size:'+p.pw0+'cm '+p.ph0+'cm;margin:0}';let n=0;
+ for(let r=0;r<p.rows;r++)for(let c=0;c<p.cols;c++){n++;
+  const cv=folhaCanvas(p,g,r,c,n,k);
+  const d=document.createElement('div');d.className='folha';d.style.width=p.pw0+'cm';d.style.height=(p.ph0-0.05)+'cm';
+  const im=new Image();im.src=cv.toDataURL('image/jpeg',.92);im.style.width='100%';im.style.height='100%';
+  d.appendChild(im);box.appendChild(d);ims.push(im.decode().catch(()=>{}))}
+ await Promise.all(ims);window.print()};
+
+// ---- PNG em alta resolução ----
+function comDpi(u8,dpi){ // grava a densidade (pHYs) para o programa de impressão respeitar o tamanho físico
+ const ppm=Math.round(dpi/0.0254),ch=new Uint8Array(21),dv=new DataView(ch.buffer);
+ dv.setUint32(0,9);ch.set([0x70,0x48,0x59,0x73],4);dv.setUint32(8,ppm);dv.setUint32(12,ppm);ch[16]=1;
+ dv.setUint32(17,crc32(ch.subarray(4,17)));
+ const o=new Uint8Array(u8.length+21);o.set(u8.subarray(0,33));o.set(ch,33);o.set(u8.subarray(33),54);return o}
+function zip(files){const e=new TextEncoder(),parts=[],cd=[];let off=0;
+ files.forEach(f=>{const nm=e.encode(f.name),c=crc32(f.data),h=new DataView(new ArrayBuffer(30));
+  h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(10,0,true);h.setUint16(12,0x5821,true);
+  h.setUint32(14,c,true);h.setUint32(18,f.data.length,true);h.setUint32(22,f.data.length,true);h.setUint16(26,nm.length,true);
+  parts.push(h.buffer,nm,f.data);
+  const q=new DataView(new ArrayBuffer(46));q.setUint32(0,0x02014b50,true);q.setUint16(4,20,true);q.setUint16(6,20,true);
+  q.setUint16(14,0x5821,true);q.setUint32(16,c,true);q.setUint32(20,f.data.length,true);q.setUint32(24,f.data.length,true);
+  q.setUint16(28,nm.length,true);q.setUint32(42,off,true);cd.push(q.buffer,nm);off+=30+nm.length+f.data.length});
+ const sz=cd.reduce((a,b)=>a+(b.byteLength??b.length),0),en=new DataView(new ArrayBuffer(22));
+ en.setUint32(0,0x06054b50,true);en.setUint16(8,files.length,true);en.setUint16(10,files.length,true);en.setUint32(12,sz,true);en.setUint32(16,off,true);
+ return new Blob([...parts,...cd,en.buffer],{type:'application/zip'})}
+let urls=[];
+$('png').onclick=async()=>{if(!img||!plan)return;const p=plan,g=geo(p),b=$('png'),lista=$('lista');
+ b.disabled=true;urls.forEach(u=>URL.revokeObjectURL(u));urls=[];lista.innerHTML='';
+ let dpi=$('res').value==='o'?g.sw/(g.dw/2.54):+$('res').value,k=dpi/2.54,aviso='';
+ const lim=Math.min(1,16000/(Math.max(p.pw0,p.ph0)*k),Math.sqrt(180e6/(p.pw0*p.ph0*k*k)));
+ if(lim<1){k*=lim;dpi=k*2.54;aviso='<br>⚠ Resolução limitada a '+Math.round(dpi)+' dpi (limite do navegador).'}
+ const files=[];let n=0;
+ try{for(let r=0;r<p.rows;r++)for(let c=0;c<p.cols;c++){n++;
+  lista.textContent='Gerando folha '+n+' de '+p.n+'…';await new Promise(r=>setTimeout(r,30));
+  const cv=folhaCanvas(p,g,r,c,n,k),bl=await new Promise(r=>cv.toBlob(r,'image/png'));cv.width=cv.height=0;
+  if(!bl)throw new Error('canvas grande demais');
+  const data=comDpi(new Uint8Array(await bl.arrayBuffer()),dpi),nome='folha_'+String(n).padStart(2,'0')+'_L'+(r+1)+'C'+(c+1)+'.png';
+  files.push({name:nome,data})}
+ }catch(err){lista.textContent='Não foi possível gerar (memória insuficiente). Tente uma resolução menor.';b.disabled=false;return}
+ const dl=(href,nome)=>{const a=document.createElement('a');a.href=href;a.download=nome;document.body.appendChild(a);a.click();a.remove()};
+ const z=URL.createObjectURL(zip(files));urls.push(z);
+ lista.innerHTML='PNG de <b>'+Math.round(dpi)+' dpi</b> ('+Math.round(p.pw0*k)+' × '+Math.round(p.ph0*k)+' px por folha)'+aviso+'<br><a href="'+z+'" download="folhas_png.zip"><b>Baixar tudo (ZIP)</b></a><br>';
+ files.forEach(f=>{const u=URL.createObjectURL(new Blob([f.data],{type:'image/png'}));urls.push(u);
+  const a=document.createElement('a');a.href=u;a.download=f.name;a.textContent=f.name.replace('.png','');lista.appendChild(a)});
+ dl(z,'folhas_png.zip');b.disabled=false};
+</script></body></html>
